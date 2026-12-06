@@ -1,0 +1,3 @@
+*.patch -text
+*.md text eol=lf
+*.cfg text eol=lf

@@ -1,0 +1,429 @@
+diff --git a/dirtdash/gen/dd_lifted_03.c b/dirtdash/gen/dd_lifted_03.c
+index ce34ee96e2640f29032a4ca3eb1cea3e5de77842..62db36203c9ad864b5b832cfad2a14b65d183c19 100644
+--- a/dirtdash/gen/dd_lifted_03.c
++++ b/dirtdash/gen/dd_lifted_03.c
+@@ -25460,6 +25460,7 @@ A_10C9A: RR_INS(0x10C9AU); /* rts */
+ }
+ 
+ /* ---- FUN_00010c9c @ 0x010C9C ---- */
++extern void dd_rally_chassis(uint32_t base);
+ void L_10C9C_at(uint32_t pc_)
+ {
+   uint64_t u9300 = 0;
+@@ -25738,6 +25739,7 @@ resume_:
+   default: rr_jump(pc_, pc_); return;   /* another function owns it */
+   }
+ A_10C9C: RR_INS(0x10C9CU); /* cmpi.l #0xccc0000,(-0x70,A6) */
++  dd_rally_chassis(RG4(0x38));
+   P_10C9C_0: uf200 = (RG4(0x38) + 0xFFFFFF90ULL) & 0xFFFFFFFFULL;
+   P_10C9C_1: uf300 = ((uint64_t)MRD4((uint32_t)(uf200 & 0xFFFFFFFFULL))) & 0xFFFFFFFFULL;
+   P_10C9C_2: u41a00 = ((uf300 & 0xFFFFFFFFULL)) & 0xFFFFFFFFULL;
+diff --git a/dirtdash/gen/dd_lifted_06.c b/dirtdash/gen/dd_lifted_06.c
+index 239f095790be74bf2762e4f58149da815f5594b1..c03bb474cc3d298ac2a4b0d82f1a7ff1e3dd8f83 100644
+--- a/dirtdash/gen/dd_lifted_06.c
++++ b/dirtdash/gen/dd_lifted_06.c
+@@ -2,6 +2,7 @@
+  * One C function per Ghidra function; registers in R[], memory via vrd/vwr. */
+ #include "lift_rt.h"
+ #include "dd_lifted.h"
++void dd_completed_stage(uint32_t ranking_table, unsigned ticks);
+ extern int rd_on;
+ int rd_hook(uint32_t ep);
+ extern int rd_stop_on;
+@@ -7493,6 +7494,7 @@ A_18E3E: RR_INS(0x18E3EU); /* lea (0x5414,A6),A3 */
+   P_18E3E_1: RS4(0x2C, (u12700 & 0xFFFFFFFFULL));
+   A_END_18E3E: ;
+ A_18E42: RR_INS(0x18E42U); /* adda.l #0x18,A2 */
++  dd_completed_stage((uint32_t)RG4(0x28), (unsigned)RG2(0x06));
+   P_18E42_0: RS4(0x28, 0x18ULL + RG4(0x28));
+   A_END_18E42: ;
+ A_18E48: RR_INS(0x18E48U); /* move.w #0x4,D7w */
+diff --git a/dirtdash/gen/dd_lifted_12.c b/dirtdash/gen/dd_lifted_12.c
+index eca9b6965993122cee17a33330bb912b88c46e65..4afe3279fe0fa132821e2774fca0cd2d4178177a 100644
+--- a/dirtdash/gen/dd_lifted_12.c
++++ b/dirtdash/gen/dd_lifted_12.c
+@@ -45885,6 +45885,17 @@ A_48590: RR_INS(0x48590U); /* sub.l D2,D1 */
+   P_48590_8: RS1(0x45, ((u17800 & 0xFFFFFFFFULL) == 0x0ULL));
+   A_END_48590: ;
+ A_48592: RR_INS(0x48592U); /* move.l D0,D2 */
++  /* Scale this tick's world-space travel for the six opponent cars.
++     The player has a separate chassis, and engine speed persists across ticks. */
++  {
++    const uint32_t car = (uint32_t)RG4(0x20) & 0xffffffu;
++    if (car >= 0xe02800u && car <= 0xe02d00u && (car & 0xffu) == 0) {
++      const int32_t vx = (int32_t)RG4(0x0);
++      const int32_t vz = (int32_t)RG4(0x4);
++      RS4(0x0, (uint32_t)((int64_t)vx * 19 / 20));
++      RS4(0x4, (uint32_t)((int64_t)vz * 19 / 20));
++    }
++  }
+   P_48592_0: u49c00 = (RG4(0x0)) & 0xFFFFFFFFULL;
+   P_48592_1: RS4(0x8, (u49c00 & 0xFFFFFFFFULL));
+   P_48592_2: RS1(0x44, (SX4((u49c00 & 0xFFFFFFFFULL)) < SX4(0x0ULL)));
+diff --git a/dirtdash/gen/dd_lifted_15.c b/dirtdash/gen/dd_lifted_15.c
+index 48c7078107bff607c861357aedd15b94108e2834..2c1091c42449508a738b96c8d162a525094fc907 100644
+--- a/dirtdash/gen/dd_lifted_15.c
++++ b/dirtdash/gen/dd_lifted_15.c
+@@ -5863,6 +5863,12 @@ A_1F939E: RR_INS(0x1F939EU); /* rts */
+   P_1F939E_2: { uint32_t t_ = (uint32_t)RG4(0x50); if (rr_return(t_)) return; RR_POLL(); if (t_ >= 0x1F9376U && t_ <= 0x1F93A6U) { pc_ = t_; goto resume_; } rr_jump(t_, 0x1F939EU); return; }
+   A_END_1F939E: ;
+ A_1F93A0: RR_INS(0x1F93A0U); /* move.w #0x1,(0x281c,A6) */
++  /* This branch announces a checkpoint after the starting countdown.
++     The original award is in D1 and the race timer counts 60 ticks per second. */
++  if ((int16_t)RG2(0x06) > 0) {
++    uint32_t timer_address = (uint32_t)(RG4(0x38) + 0x2808u);
++    MWR2(timer_address, (uint16_t)(MRD2(timer_address) + 10u * 60u));
++  }
+   P_1F93A0_0: u49b00 = (0x1ULL) & 0xFFFFULL;
+   P_1F93A0_1: u10400 = (RG4(0x38) + 0x281CULL) & 0xFFFFFFFFULL;
+   P_1F93A0_2: u10500 = ((u49b00 & 0xFFFFULL)) & 0xFFFFULL;
+diff --git a/dirtdash/src/dd_game.c b/dirtdash/src/dd_game.c
+index 45238b59c38c77996aa290104f28066dd3a4a041..136545fc59a2478a1d773fbc82792ceed6116db1 100644
+--- a/dirtdash/src/dd_game.c
++++ b/dirtdash/src/dd_game.c
+@@ -10,9 +10,16 @@
+  * dirtdashj/ (Japan).
+  */
+ #include <stdio.h>
++#include <math.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <strings.h>
++#include <errno.h>
++#ifdef _WIN32
++#include <io.h>
++#else
++#include <unistd.h>
++#endif
+ #include "ss22_game.h"
+ #include "dd_lifted.h"
+ 
+@@ -104,6 +111,85 @@ static const ss22_action actions[] = {
+     { "Shift down",            "shift_down",  SDL_SCANCODE_Q,      SDL_SCANCODE_LALT,     IN_SHIFTDN, 0,                   SS22_PAD(SDL_CONTROLLER_BUTTON_X) | SS22_PAD(SDL_CONTROLLER_BUTTON_LEFTSHOULDER) },
+     { "Motion stop",           "motion_stop", SDL_SCANCODE_M,      SDL_SCANCODE_UNKNOWN,  IN_MOTION,  0,                   SS22_PAD(SDL_CONTROLLER_BUTTON_B) },
+ };
++static double dd_fixed_at(unsigned offset)
++{
++    const uint8_t *p = &g_ss22.wram[offset];
++    const int32_t value = (int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16)
++                                   | ((uint32_t)p[2] << 8) | p[3]);
++    return value / 65536.0;
++}
++
++/* Match the Ally's Sega Rally arcade profile: 3000 raw counts around centre,
++ * then linear travel. The two games still use their own vehicle dynamics. */
++static int dd_pad_wheel(int axis, int hat, int previous, double menu_curve)
++{
++    const int dead = 3000;
++    const int mag = abs(axis) > 32767 ? 32767 : abs(axis);
++    int target = mag <= dead ? 0 : (mag - dead) * 511 / (32767 - dead);
++    if (target && menu_curve != 2.0 && menu_curve != 1.0)
++        target = (int)lround(511.0 * pow(target / 511.0, menu_curve));
++    if (axis < 0) target = -target;
++    const int use_hat = !target && hat;
++    if (use_hat) target = hat > 0 ? 511 : -511;
++    const int step = target == 0 ? 105 : use_hat ? 29 : 72;
++    return previous + (int)fmax(-step, fmin(step, target - previous));
++}
++
++static void dd_store_fixed(unsigned offset, double value)
++{
++    uint32_t bits = (uint32_t)(int32_t)lround(value * 65536.0);
++    for (int i = 3; i >= 0; --i) {
++        g_ss22.wram[offset+i] = (uint8_t)bits;
++        bits >>= 8;
++    }
++}
++
++static double dd_clamp01(double x) { return fmax(0.0, fmin(1.0, x)); }
++
++/* Called inside the player's lifted chassis integration at arcade PC 0x10c9c,
++ * after the tyres have supplied their forces and before pose is integrated.
++ * Guest A6 = E08000 in this player context. Never write pose or track coordinates. */
++void dd_rally_chassis(uint32_t base)
++{
++    if ((base & 0xffffffu) != 0xe08000u) return;
++    const double vx = dd_fixed_at(0x72dc), vz = dd_fixed_at(0x72d8);
++    const double speed = hypot(vx,vz), kmh = speed * 1.6;
++    if (kmh < 6.0 || kmh > 350.0) return;
++    const double forward_x = dd_fixed_at(0x7310) - dd_fixed_at(0x7740);
++    const double forward_z = dd_fixed_at(0x7748) - dd_fixed_at(0x7318);
++    if (hypot(forward_x,forward_z) < 16.0) return;
++
++    const double degrees = 57.29577951308232;
++    const double heading = atan2(forward_x,forward_z);
++    const double travel = atan2(vx,-vz);
++    const double slip = remainder((heading-travel)*degrees,360.0);
++    const double stick = ((int)ss22_snd_wheel() - 512) / 511.0;
++    const double high = dd_clamp01((kmh - 50.0) / 110.0);
++    const double moving = dd_clamp01((kmh - 6.0) / 24.0);
++    const double yaw_limit = (2.2 - 0.95 * high) * moving;
++    /* Give deliberate turn-in a little more yaw while the tyres are tracking.
++     * Fade the extra assistance as the car slides or the driver unwinds. */
++    const double turn_in = dd_clamp01((fabs(stick) - 0.20) / 0.45)
++                         * dd_clamp01(1.0 - fabs(slip) / 12.0);
++    const double request = stick * yaw_limit * (1.0 + 0.06 * turn_in);
++    const double correction = fmax(-1.25,fmin(1.25,slip*0.036));
++    const double stock = -dd_fixed_at(0x7fa0) * (360.0 / 65536.0);
++    const double yaw = stock + 0.62 * (request - correction - stock);
++    const double units = yaw * (65536.0/360.0);
++    dd_store_fixed(0x7fa0,-units);  /* angular step consumed by this call */
++    dd_store_fixed(0x7f94,-units);  /* rate carried into the following tick */
++    dd_store_fixed(0x71b0,units);   /* arcade's sign-reversed working copy */
++
++    /* Lateral traction: bring the velocity vector towards the chassis at a
++     * bounded rate. Keep just enough slip for a rally-style slide. */
++    const double excess = fmax(0.0,fabs(slip) - (2.0 + 4.0*fabs(stick)));
++    if (excess == 0.0 || fabs(slip) > 115.0) return;
++    const double rotation = copysign(fmin(2.2,excess*0.18),slip) / degrees;
++    const double x = speed*sin(travel+rotation), z = -speed*cos(travel+rotation);
++    dd_store_fixed(0x72dc,x); dd_store_fixed(0x80a0,x); dd_store_fixed(0x80b0,x);
++    dd_store_fixed(0x72d8,z); dd_store_fixed(0x80a8,z); dd_store_fixed(0x80b4,z);
++}
++
+ static const ss22_input_game input = {
+     actions, (int)(sizeof actions / sizeof *actions),
+     0x001, 0x3FF, 0x1FF, 12,
+@@ -116,6 +202,7 @@ static const ss22_input_game input = {
+      * bump offset (0xE076AC), + the wheel's speed (0xE00144) x a damping, + a surface kick (0xE076AE); per road, a table row of
+      * gains (0x022DB4). Clamped to +-0x200, then /8 with a 4-frame dither (0x022F14) into the motor byte. Terms 0 and 2 centre. */
+     .torque = { 0xE00148u, 4, 0x5, 0x200 },
++    .pad_wheel = dd_pad_wheel,
+ };
+ 
+ /* widescreen: the race HUD is up while the TIME / POSITION labels are on screen (text cells row 1: col 2 and col 31). Its digits and the map's
+@@ -229,7 +316,16 @@ static int dd_no_timer(void)
+ }
+ static void dd_frame(long n)
+ {
+-    (void)n;
++    static int telemetry = -1;
++    if (telemetry < 0) telemetry = getenv("DD_CHASSIS_TRACE") != NULL;
++    if (telemetry) {
++        const double dx = dd_fixed_at(0x7310) - dd_fixed_at(0x7740);
++        const double dz = dd_fixed_at(0x7748) - dd_fixed_at(0x7318);
++        fprintf(stderr,"[CHASSIS] %ld %.1f %.3f %.3f %.3f %.3f\n", n,
++                fabs(dd_fixed_at(0x72e0))*1.6, atan2(dx,dz)*57.295779513,
++                atan2(dd_fixed_at(0x72dc),-dd_fixed_at(0x72d8))*57.295779513,
++                dd_fixed_at(0x7310),dd_fixed_at(0x7318));
++    }
+     static uint16_t last[3]; static int have;
+     if (!dd_no_timer()) { have = 0; return; }
+     for (int i = 0; i < 3; i++) {
+@@ -240,20 +336,97 @@ static void dd_frame(long n)
+     }
+     have = 1;
+ }
+-static int  pg_rows(void) { return 1; }
++static const char history_path[] = "dd_stage_times.csv";
++static const char *const stage_names[] = { "City", "Hill", "Jungle", "Mountain", "Snow" };
++enum { stage_count = sizeof stage_names / sizeof *stage_names };
++static struct { unsigned last, best; } stage_times[stage_count];
++static bool history_active;
++
++static void remember_time(unsigned stage, unsigned ticks)
++{
++    stage_times[stage].last = ticks;
++    if (!stage_times[stage].best || ticks < stage_times[stage].best)
++        stage_times[stage].best = ticks;
++}
++
++static void format_time(char *s, size_t n, unsigned ticks)
++{
++    snprintf(s, n, "%u:%02u.%02u", ticks / 3600, ticks / 60 % 60, ticks % 60 * 100 / 60);
++}
++
++static void load_stage_times(void)
++{
++    history_active = true;
++    FILE *f = fopen(history_path, "r");
++    if (!f) {
++        if (errno != ENOENT) perror(history_path);
++        return;
++    }
++    char line[128], name[16], readable[20], end;
++    unsigned ticks;
++    while (fgets(line, sizeof line, f)) {
++        if (sscanf(line, "%15[^,],%u,%19[0-9:.]%c", name, &ticks, readable, &end) != 4 ||
++            end != '\n' || !ticks || ticks > 65535) continue;
++        for (unsigned i = 0; i < stage_count; ++i)
++            if (!strcmp(name, stage_names[i])) remember_time(i, ticks);
++    }
++    fclose(f);
++}
++
++/* The arcade calls this ranking routine once per completed stage, before
++ * comparing the time with the slowest of its five qualifying scores. */
++void dd_completed_stage(uint32_t ranking_table, unsigned ticks)
++{
++    const uint32_t first = 0xe0e242u, stride = 0x24u;
++    unsigned offset = (ranking_table & 0xffffffu) - first;
++    if (!history_active || !ticks || offset >= stage_count * stride || offset % stride) return;
++    unsigned stage = offset / stride;
++    char readable[20];
++    format_time(readable, sizeof readable, ticks);
++    /* Frame each record with a leading newline as well: a short write on a
++     * previous run cannot consume the first valid result of this run. */
++    FILE *f = fopen(history_path, "a");
++    bool ok = false;
++    if (f) {
++        ok = fprintf(f, "\n%s,%u,%s\n", stage_names[stage], ticks, readable) > 0 && fflush(f) == 0;
++#ifdef _WIN32
++        if (ok) ok = _commit(_fileno(f)) == 0;
++#else
++        if (ok) ok = fsync(fileno(f)) == 0;
++#endif
++        if (fclose(f) != 0) ok = false;
++    }
++    if (ok) remember_time(stage, ticks);
++    else { perror(history_path); eng_ui_set_hint("Could not save stage time", 300); }
++}
++
++static int  pg_rows(void) { return 1 + stage_count; }
++static bool pg_setting(int r) { return r == 0; }
+ static void pg_text(int r, char *l, size_t ln, char *v, size_t vn)
+ {
+-    (void)r; snprintf(l, ln, "Time limit");
++    if (r > 0 && r <= stage_count) {
++        unsigned stage = (unsigned)r - 1;
++        snprintf(l, ln, "%s", stage_names[stage]);
++        if (!stage_times[stage].last) snprintf(v, vn, "No runs logged yet");
++        else {
++            char last[20], best[20];
++            format_time(last, sizeof last, stage_times[stage].last);
++            format_time(best, sizeof best, stage_times[stage].best);
++            snprintf(v, vn, "Last %s   Best logged %s", last, best);
++        }
++        return;
++    }
++    snprintf(l, ln, "Time limit");
+     snprintf(v, vn, "%s", dd_no_timer() ? "OFF (race with no clock)" : "ON (as the arcade)");
+ }
+-static void pg_change(int r, int dir) { (void)r; (void)dir; no_timer = !dd_no_timer(); eng_cfg_set_int("no_timer", no_timer); }
++static void pg_change(int r, int dir) { (void)dir; if (!r) { no_timer = !dd_no_timer(); eng_cfg_set_int("no_timer", no_timer); } }
+ static void pg_notes(void (*line)(const char *, ...))
+ {
+     line("OFF: the TIME counter stops falling, so a race never");
+     line("ends on time -- drive a course as long as you like.");
+     line("Checkpoints and new stages still set the time.");
+ }
+-static const eng_ui_page dd_page = { "Dirt Dash", 380, 120, 0, pg_rows, NULL, NULL, pg_text, pg_change, pg_notes };
++static const eng_ui_page dd_page = { "Dirt Dash", 470, 100, 0, pg_rows, pg_setting, NULL, pg_text, pg_change, pg_notes };
+ static const eng_ui_page *dd_menu_page(void) { return &dd_page; }
+ 
+ static const ss22_game game = {
+@@ -282,6 +455,7 @@ static const ss22_game game = {
+     .start = start, .start_names = "city, jungle, hill, mountain, snow",
+     .pedal_full = { 0x140, 0x100 },
+     .frame = dd_frame,
++    .load_records = load_stage_times,
+     .menu_page = dd_menu_page,
+ };
+ 
+diff --git a/engine/ss22_game.h b/engine/ss22_game.h
+index 67a33036853ba13daaaa205911e56e98f8b4adc3..75f08929d591ea6d9d25b4e36d741af0ec571dc0 100644
+--- a/engine/ss22_game.h
++++ b/engine/ss22_game.h
+@@ -95,6 +95,7 @@ typedef struct ss22_game {
+     const char *start_names;                 /* what --stage takes, for the help and the error: "city, jungle, ..." */
+     unsigned    pedal_full[2];               /* what --pedal F holds the first pedal at */
+     void (*frame)(long n);                   /* once a frame at the frame boundary, in every mode (the game's test switches); NULL = none */
++    void (*load_records)(void);              /* optional per-game history, for an interactive cabinet only */
+     const struct eng_ui_page *(*menu_page)(void);   /* the game's own page in the Esc menu (Time Crisis: Stages); NULL = none */
+     /* THE CABINET LINK (engine/ss22_link.h, --link): set this cabinet's id in the game's own operator setting (its EEPROM); NULL = the game
+      * has no link support here. link_debug: the game's own link state, printed with <TAG>_LINKDBG=1 every 60 frames (NULL = none). */
+@@ -136,6 +137,7 @@ const char *ss22_snd_mix_name(int row);
+ int  ss22_snd_mix_get(int row);
+ void ss22_snd_mix_set(int row, int pct);
+ void ss22_snd_mix_load(void);            /* after the settings file is loaded */
++unsigned ss22_snd_wheel(void);
+ void ss22_snd_inputs(uint16_t pressed, unsigned wheel, unsigned pedal1, unsigned pedal2);   /* pressed: INPUTS bits; A-D 10-bit */
+ void ss22_snd_trackball(int dx, int dy);  /* the trackball moved (counts, MAME's OPT.0 / OPT.1 port units): added to the two counters */
+ uint16_t ss22_snd_outputs(void);         /* the MCU's output latches (lamps, motors) */
+diff --git a/engine/ss22_input.c b/engine/ss22_input.c
+index c720fe1363a5df25bcd5a8e1dc20cc66497b8357..e47f1f3ae67e83ff81290ce90326217439a60d1a 100644
+--- a/engine/ss22_input.c
++++ b/engine/ss22_input.c
+@@ -576,7 +576,7 @@ static void pg_text(int r, char *l, size_t ln, char *v, size_t vn)
+     if (r == 0 && nflight()) { snprintf(l, ln, "Invert pitch"); snprintf(v, vn, "%s", pitch_invert ? "ON" : "OFF"); return; }
+     r -= nflight();
+     if (r == 0) { snprintf(l, ln, "Reset to defaults (keys, buttons, axes)"); return; }
+-    if (r == 1) { snprintf(l, ln, centred(0) ? "Stick response" : "Stick steering"); snprintf(v, vn, "%s", steer_levels[steer_level].name); return; }
++    if (r == 1) { snprintf(l, ln, centred(0) ? "Stick response" : "Stick steering"); snprintf(v, vn, "%s", game->pad_wheel && steer_level == 2 ? "Rally (linear)" : steer_levels[steer_level].name); return; }
+     r -= 2;
+     const int a = r;
+     snprintf(l, ln, "%s", game->actions[a].label);
+@@ -1187,11 +1187,16 @@ void ss22_input_update(void)
+     /* Standard gamepads: a stick out of its deadzone steers, and wins over the keys. */
+     bool stick = false;
+     unsigned stick_wheel = centre;
++    int pad_x = 0, pad_hat = 0;
+     for (int i = 0; i < MAX_DEV; i++) {
+         SDL_GameController *c = pads[i].gc;
+         if (!c) continue;
+         const int lx = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX);
+-        if (lx > PAD_DEADZONE || lx < -PAD_DEADZONE) {
++        if (game->pad_wheel) {
++            if (abs(lx) > abs(pad_x)) pad_x = lx;
++            pad_hat += SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)
++                     - SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
++        } else if (lx > PAD_DEADZONE || lx < -PAD_DEADZONE) {
+             const double t = pow(((lx < 0 ? -lx : lx) - PAD_DEADZONE) / (32767.0 - PAD_DEADZONE), steer_levels[steer_level].curve);
+             stick_wheel = (unsigned)((int)centre + (lx < 0 ? -1 : 1) * (int)(t * game->wheel_key_span));
+             stick = true;
+@@ -1232,9 +1237,12 @@ void ss22_input_update(void)
+     }
+ 
+     { static bool stick_drove;
+-      if (stick) { stick_drove = true; wheel = ramp(wheel, stick_wheel, STICK_RATE); }
++      if (game->pad_wheel && (dir == 0 || abs(pad_x) > 3000 || pad_hat)) {
++          wheel = centre + game->pad_wheel(pad_x, pad_hat, (int)wheel - (int)centre, steer_levels[steer_level].curve);
++          stick_drove = false;
++      } else if (stick) { stick_drove = true; wheel = ramp(wheel, stick_wheel, STICK_RATE); }
+       else if (stick_drove && dir == 0) {                /* let go: back to centre at the stick's pace, not the keys' (PORT_KEYDELTA counts a */
+-          wheel = ramp(wheel, centre, STICK_RATE);       /* frame, ~0.35 s: the car kept steering after the stick was released) */
++          wheel = ramp(wheel, centre, STICK_RATE);      /* frame, ~0.35 s: the car kept steering after the stick was released) */
+           if (wheel == centre) stick_drove = false;
+       } else { stick_drove = false; wheel = ramp(wheel, wt, (unsigned)game->wheel_step); } }
+ 
+diff --git a/engine/ss22_input.h b/engine/ss22_input.h
+index 03e0ed4b827a7d89ad7761ef7aa10f52840b42b6..181627eab4b7b4584920f1be939046efbd8222fe 100644
+--- a/engine/ss22_input.h
++++ b/engine/ss22_input.h
+@@ -67,6 +67,7 @@ typedef struct {
+      * -1 or 0 = min (MAME's analog-stick convention). The Controls page gets an Invert pitch row. */
+     unsigned pedal_min[2];
+     int pedal_stick_up[2];
++    int (*pad_wheel)(int axis, int hat, int previous, double curve); /* signed cabinet units, centre = 0 */
+ } ss22_input_game;
+ 
+ void ss22_input_init(const ss22_input_game *g);         /* after the settings file is loaded: the key bindings, the pads */
+diff --git a/engine/ss22_run.c b/engine/ss22_run.c
+index 26f09d12a1e40006117a0c6ac35aac25cd2dd8a8..b86a4539a238831677e15ff769b6440a9be184fd 100644
+--- a/engine/ss22_run.c
++++ b/engine/ss22_run.c
+@@ -539,8 +539,10 @@ int ss22_main(int argc, char **argv, const ss22_game *g)
+     ss22_board_use(g->board);
+     if (!ss22_load_program(rom_dir)) return 2;
+     ss22_hw_init(rom_dir);
+-    if (win_scale && !rep_path) ss22_eeprom_persist(nvfile);   /* a player's session keeps its options and records; headless runs (the gates) and
+-                                                         * replays never do: a replay plays from the recording's EEPROM and must not save it over the player's */
++    if (win_scale && !rep_path) {
++        ss22_eeprom_persist(nvfile);
++        if (g->load_records) g->load_records();
++    }
+     if (rep_path && !rep_open(rep_path)) return 2;       /* the recording's EEPROM replaces whatever was loaded */
+     static char last_rec[80];                            /* a played session always keeps its latest recording: a crash can be replayed afterwards */
+     if (win_scale && !rec_path && !rep_path) { snprintf(last_rec, sizeof last_rec, "%s_last.rec", g->lname); rec_path = last_rec; }
+diff --git a/engine/ss22_snd.c b/engine/ss22_snd.c
+index 434b5cd4f7e4c9b4b5c569a808b782d956ca993f..b1a927618c8409ae2b4fc68c7bd4e2c5d394a0cd 100644
+--- a/engine/ss22_snd.c
++++ b/engine/ss22_snd.c
+@@ -468,6 +468,7 @@ void ss22_snd_slice(void)
+ bool ss22_snd_faulted(void) { return faulted; }
+ void ss22_snd_set_output(bool on) { out_live = on; }
+ void (*ss22_input_rec_hook)(uint16_t, unsigned, unsigned, unsigned);         /* --record (engine/ss22_run.c): every input write, in frame order */
++unsigned ss22_snd_wheel(void) { return adc[0]; }
+ void ss22_snd_inputs(uint16_t p, unsigned wheel, unsigned pedal1, unsigned pedal2)
+ {
+     if (ss22_input_rec_hook) ss22_input_rec_hook(p, wheel, pedal1, pedal2);
