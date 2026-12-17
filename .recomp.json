@@ -1,0 +1,30 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Dirt Dash",
+  "system": "Arcade",
+  "type": "recomp",
+  "project": "Dirt Dash for ROG Ally",
+  "status": "in-progress",
+  "targets": [
+    "Linux"
+  ],
+  "original": {
+    "region": "World",
+    "revision": "DT2 Ver.A"
+  },
+  "toolchain": "namco22-decompile",
+  "approach": "Source patch for the namco22-decompile build that translates the arcade program to C.",
+  "maintainers": [
+    {
+      "name": "Cyberbonzo",
+      "link": "https://github.com/Cyberbonzo"
+    }
+  ],
+  "links": [
+    {
+      "label": "namco22-decompile",
+      "url": "https://github.com/spacestate1/namco22-decompile"
+    }
+  ],
+  "notes": "Use the dirtdasha program. The Ally patch adds widescreen geometry, steering changes and per-stage time tracking to the Linux build."
+}
